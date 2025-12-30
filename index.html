@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 | The Great Transition</title>
+    <style>
+        :root {
+            --bg-start: #0a001a;
+            /* Deep 2025 Purple */
+            --bg-end: #001a1a;
+            /* Fresh 2026 Teal */
+            --accent: #00f2ff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* Background color is managed by JS for smooth transition */
+            background-color: var(--bg-start);
+            color: #ffffff;
+            font-family: 'Inter', -apple-system, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: crosshair;
+            transition: background-color 1s ease;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .ui-layer {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        #timer {
+            font-size: clamp(4rem, 15vw, 10rem);
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -5px;
+            line-height: 0.9;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 20px rgba(0, 242, 255, 0.4));
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--accent);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent);
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.3;
+                transform: scale(0.8);
+            }
+        }
+
+        .instruction {
+            position: fixed;
+            bottom: 40px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="mainCanvas"></canvas>
+
+    <div class="ui-layer">
+        <div class="status-bar">
+            <div class="dot"></div>
+            <span>System Transition: Active</span>
+        </div>
+        <div id="timer">00:00:00</div>
+        <p style="opacity: 0.5; letter-spacing: 2px;">T-MINUS TO 2026 GENESIS</p>
+    </div>
+
+    <div class="instruction">Tap to ignite the void</div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const timerEl = document.getElementById('timer');
+
+        let width, height, particles = [];
+        const targetDate = new Date('January 1, 2026 00:00:00').getTime();
+
+        function init() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', init);
+        init();
+
+        class Spark {
+            constructor(x, y, isBigBang = false) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * (isBigBang ? 4 : 2) + 0.5;
+                const speed = isBigBang ? Math.random() * 15 + 2 : Math.random() * 2 + 0.2;
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1;
+                this.decay = Math.random() * 0.02 + 0.005;
+                this.color = Math.random() > 0.5 ? '#00f2ff' : '#ffffff';
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+            }
+
+            draw() {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function updateLogic() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+
+            // 1. Update Timer Text
+            if (distance < 0) {
+                timerEl.innerText = "2026";
+            } else {
+                const h = Math.floor((distance / (1000 * 60 * 60)));
+                const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const s = Math.floor((distance % (1000 * 60)) / 1000);
+                timerEl.innerText = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            }
+
+            // 2. Chromatic Background Shift
+            // We calculate progress based on the last 48 hours of 2025
+            const totalDuration = 48 * 60 * 60 * 1000;
+            const progress = Math.max(0, Math.min(1, 1 - (distance / totalDuration)));
+
+            // Interpolate between Purple (#0a001a) and Teal (#001a1a)
+            const r = Math.floor(10 - (10 * progress));
+            const g = Math.floor(26 * progress);
+            const b = Math.floor(26);
+            document.body.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+
+            // 3. Ambient Particle Generation (increases as we get closer)
+            if (Math.random() < 0.1 + (progress * 0.3)) {
+                particles.push(new Spark(Math.random() * width, Math.random() * height));
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+            ctx.fillRect(0, 0, width, height);
+
+            updateLogic();
+
+            particles.forEach((p, i) => {
+                p.update();
+                p.draw();
+                if (p.life <= 0) particles.splice(i, 1);
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // Interaction
+        window.addEventListener('mousedown', (e) => {
+            for (let i = 0; i < 80; i++) {
+                particles.push(new Spark(e.clientX, e.clientY, true));
+            }
+        });
+
+        animate();
+    </script>
+</body>
+
+</html>
